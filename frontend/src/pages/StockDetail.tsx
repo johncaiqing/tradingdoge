@@ -42,13 +42,21 @@ export const StockDetail: React.FC = () => {
     close: d.close
   }));
 
-  const buildLine = (field: 'ma20' | 'ma60' | 'ma120' | 'ema20' | 'ema60' | 'ema120') =>
+  const qbColor = (qb: number) => (qb === 1 ? '#00ff88' : qb === -1 ? '#ff4444' : '#888888');
+
+  const buildLine = (field: 'ma20' | 'ma60' | 'ma120' | 'ema20' | 'ema60' | 'ema120' | 'smma' | 'longV' | 'shortV') =>
     data
       .filter(d => d[field] !== null)
-      .map(d => ({
-        time: Math.floor(new Date(d.datetime).getTime() / 1000) as any,
-        value: d[field]!
-      }));
+      .map(d => {
+        const point: { time: any; value: number; color?: string } = {
+          time: Math.floor(new Date(d.datetime).getTime() / 1000),
+          value: d[field]!
+        };
+        if (field === 'longV' || field === 'shortV') {
+          point.color = qbColor(d.qb);
+        }
+        return point;
+      });
 
   return (
     <div className="stock-detail">
@@ -85,6 +93,9 @@ export const StockDetail: React.FC = () => {
                 ema20={buildLine('ema20')}
                 ema60={buildLine('ema60')}
                 ema120={buildLine('ema120')}
+                smma={buildLine('smma')}
+                longV={buildLine('longV')}
+                shortV={buildLine('shortV')}
               />
             )}
             <div className="chart-watermark">Tradingdoge.com</div>

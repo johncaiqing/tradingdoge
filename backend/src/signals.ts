@@ -21,69 +21,197 @@ export function calculateSMA(data: OHLCV[], period: number): (number | null)[] {
   return sma;
 }
 
-// 计算指数移动平均线
-export function calculateEMA(data: OHLCV[], period: number): (number | null)[] {
+// 指数移动平均线（数组版，null 表示窗口未满）
+// 与 Pine 的 ta.ema 一致：prev 为 na 时用 SMA 重新播种，从而能从 na 中恢复。
+function emaSeries(src: (number | null)[], period: number): (number | null)[] {
   const ema: (number | null)[] = [];
-  const multiplier = 2 / (period + 1);
+  const alpha = 2 / (period + 1);
 
-  for (let i = 0; i < data.length; i++) {
+  for (let i = 0; i < src.length; i++) {
     if (i < period - 1) {
       ema.push(null);
-    } else if (i === period - 1) {
-      // 用 SMA 作为 EMA 的初始值
+      continue;
+    }
+    const prev = ema[i - 1];
+    if (prev === null) {
       let sum = 0;
+      let ok = true;
       for (let j = 0; j < period; j++) {
-        sum += data[i - j].close;
+        const v = src[i - j];
+        if (v === null) { ok = false; break; }
+        sum += v;
       }
-      ema.push(sum / period);
+      ema.push(ok ? sum / period : null);
     } else {
-      ema.push((data[i].close - ema[i - 1]!) * multiplier + ema[i - 1]!);
+      const cur = src[i];
+      ema.push(cur === null ? null : alpha * cur + (1 - alpha) * prev);
     }
   }
 
   return ema;
 }
 
-// 检测当前均线状态并生成信号
-export function detectCrossovers(
+// 计算指数移动平均线
+export function calculateEMA(data: OHLCV[], period: number): (number | null)[] {
+  return emaSeries(data.map(d => d.close), period);
+}
+
+// ============ XYZ 趋势指标 ============
+// DEMA(7) → Gaussian(4,σ2) → SMMA(12) 得到趋势线，再以 stdev(30) 构造上下轨。
+
+const DEMA_LEN = 7;
+const GAUSS_LEN = 4;
+const GAUSS_SIGMA = 2.0;
+const SMMA_LEN = 12;
+const SD_LEN = 30;
+const SD_MULT_UP = 2.5;
+const SD_MULT_DN = 1.8;
+
+// DEMA = 2*EMA(src) - EMA(EMA(src))
+function demaSeries(src: (number | null)[], len: number): (number | null)[] {
+  const e1 = emaSeries(src, len);
+  const e2 = emaSeries(e1, len);
+  return src.map((_, i) => {
+    const a = e1[i];
+    const b = e2[i];
+    return a === null || b === null ? null : 2 * a - b;
+  });
+}
+
+// 高斯加权平滑（对最近 len 根加权，中心在 (len-1)/2）
+function gaussianFilter(src: (number | null)[], len: number, sigma: number): (number | null)[] {
+  const out: (number | null)[] = [];
+  const center = (len - 1) / 2;
+
+  for (let i = 0; i < src.length; i++) {
+    if (i < len - 1) {
+      out.push(null);
+      continue;
+    }
+    let sumW = 0;
+    let sumVW = 0;
+    let ok = true;
+    for (let j = 0; j < len; j++) {
+      const v = src[i - j];
+      if (v === null) { ok = false; break; }
+      const w = Math.exp(-0.5 * Math.pow((j - center) / sigma, 2));
+      sumW += w;
+      sumVW += v * w;
+    }
+    out.push(ok ? sumVW / sumW : null);
+  }
+
+  return out;
+}
+
+// SMMA：冷启动时用 dema 种子，之后按 RMA 递推（对应 Pine 的 F_SMMA）
+function smmaSeries(src: (number | null)[], len: number): (number | null)[] {
+  const out: (number | null)[] = [];
+  const alpha = 1 / len;
+  const dema = demaSeries(src, len);
+
+  for (let i = 0; i < src.length; i++) {
+    if (i < len - 1) {
+      out.push(src[i]);
+    } else {
+      const prev = out[i - 1];
+      if (prev === null) {
+        out.push(dema[i]);
+      } else {
+        const cur = src[i];
+        out.push(cur === null ? null : (cur - prev) * alpha + prev);
+      }
+    }
+  }
+
+  return out;
+}
+
+// 总体标准差（对应 Pine 的 ta.stdev）
+function stdevSeries(src: (number | null)[], len: number): (number | null)[] {
+  const out: (number | null)[] = [];
+
+  for (let i = 0; i < src.length; i++) {
+    if (i < len - 1) {
+      out.push(null);
+      continue;
+    }
+    let sum = 0;
+    let ok = true;
+    for (let j = 0; j < len; j++) {
+      const v = src[i - j];
+      if (v === null) { ok = false; break; }
+      sum += v;
+    }
+    if (!ok) { out.push(null); continue; }
+
+    const mean = sum / len;
+    let sq = 0;
+    for (let j = 0; j < len; j++) {
+      const v = src[i - j] as number;
+      sq += (v - mean) * (v - mean);
+    }
+    out.push(Math.sqrt(sq / len));
+  }
+
+  return out;
+}
+
+interface XYZSeries {
+  smma: (number | null)[];
+  longV: (number | null)[];
+  shortV: (number | null)[];
+  qb: number[]; // 1=多，-1=空，0=观望
+}
+
+// 计算 XYZ 趋势带的 SMMA 趋势线、上下轨与 QB 状态
+function computeXYZ(data: OHLCV[]): XYZSeries {
+  const closes = data.map(d => d.close);
+
+  const dema = demaSeries(closes, DEMA_LEN);
+  const gauss = gaussianFilter(dema, GAUSS_LEN, GAUSS_SIGMA);
+  const smma = smmaSeries(gauss, SMMA_LEN);
+  const sd = stdevSeries(smma, SD_LEN);
+
+  const longV: (number | null)[] = smma.map((s, i) =>
+    s === null || sd[i] === null ? null : s + sd[i]! * SD_MULT_UP
+  );
+  const shortV: (number | null)[] = smma.map((s, i) =>
+    s === null || sd[i] === null ? null : s - sd[i]! * SD_MULT_DN
+  );
+
+  const qb: number[] = [];
+  let state = 0;
+  for (let i = 0; i < data.length; i++) {
+    const lv = longV[i];
+    const sv = shortV[i];
+    if (lv !== null && sv !== null) {
+      const close = closes[i];
+      if (close > lv) state = 1;
+      else if (close < sv) state = -1;
+    }
+    qb.push(state);
+  }
+
+  return { smma, longV, shortV, qb };
+}
+
+// 基于 XYZ 趋势带生成信号（QB 状态机：1=多，-1=空，0=观望）
+export function detectXYZSignals(
   symbol: string,
   interval: string,
   data: OHLCV[]
 ): Signal[] {
   const signals: Signal[] = [];
+  const { longV, shortV, qb } = computeXYZ(data);
 
-  // 计算25日和90日均线
-  const ma25 = calculateSMA(data, 25);
-  const ma90 = calculateSMA(data, 90);
-
-  for (let i = 1; i < data.length; i++) {
-    const currMa25 = ma25[i];
-    const currMa90 = ma90[i];
-
-    // 跳过无效数据
-    if (currMa25 === null || currMa90 === null) {
-      continue;
-    }
-
-    // 多头状态: MA25 > MA90 = B
-    // 空头状态: MA25 < MA90 = S
-    // 每天都要生成信号，不管前一天是什么状态
-    if (currMa25 > currMa90) {
-      signals.push({
-        symbol,
-        interval,
-        signal_type: 'B',
-        datetime: data[i].datetime,
-        price: data[i].close
-      });
-    } else if (currMa25 < currMa90) {
-      signals.push({
-        symbol,
-        interval,
-        signal_type: 'S',
-        datetime: data[i].datetime,
-        price: data[i].close
-      });
+  for (let i = 0; i < data.length; i++) {
+    if (longV[i] === null || shortV[i] === null) continue;
+    const price = data[i].close;
+    if (qb[i] === 1) {
+      signals.push({ symbol, interval, signal_type: 'B', datetime: data[i].datetime, price });
+    } else if (qb[i] === -1) {
+      signals.push({ symbol, interval, signal_type: 'S', datetime: data[i].datetime, price });
     }
   }
 
@@ -94,12 +222,12 @@ export function detectCrossovers(
 export async function processStockData(symbol: string, interval: string): Promise<void> {
   const data = await getStockData(symbol, interval, 400);
 
-  if (data.length < 90) {
+  if (data.length < 130) {
     console.log(`Not enough data for ${symbol}/${interval}: ${data.length} records`);
     return;
   }
 
-  const signals = detectCrossovers(symbol, interval, data);
+  const signals = detectXYZSignals(symbol, interval, data);
 
   if (signals.length > 0) {
     console.log(`Found ${signals.length} new signals for ${symbol}/${interval}`);
@@ -130,6 +258,10 @@ export interface CandleWithMA {
   ema20: number | null;
   ema60: number | null;
   ema120: number | null;
+  smma: number | null;
+  longV: number | null;
+  shortV: number | null;
+  qb: number;
 }
 
 export async function getCandlesWithMA(symbol: string, interval: string, limit?: number): Promise<CandleWithMA[]> {
@@ -140,6 +272,7 @@ export async function getCandlesWithMA(symbol: string, interval: string, limit?:
   const ema20 = calculateEMA(data, 20);
   const ema60 = calculateEMA(data, 60);
   const ema120 = calculateEMA(data, 120);
+  const xyz = computeXYZ(data);
 
   return data.map((d, i) => ({
     datetime: d.datetime,
@@ -153,7 +286,11 @@ export async function getCandlesWithMA(symbol: string, interval: string, limit?:
     ma120: ma120[i],
     ema20: ema20[i],
     ema60: ema60[i],
-    ema120: ema120[i]
+    ema120: ema120[i],
+    smma: xyz.smma[i],
+    longV: xyz.longV[i],
+    shortV: xyz.shortV[i],
+    qb: xyz.qb[i]
   }));
 }
 

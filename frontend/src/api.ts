@@ -11,6 +11,10 @@ export interface OHLCV {
   ema20: number | null;
   ema60: number | null;
   ema120: number | null;
+  smma: number | null;
+  longV: number | null;
+  shortV: number | null;
+  qb: number;
 }
 
 export interface Stock {
