@@ -129,13 +129,13 @@
 }
 
 .signal-badge-buy {
-  background: rgba(8, 153, 129,0.12);
-  border: 1px solid rgba(8, 153, 129,0.35);
+  background: rgba(5, 150, 105,0.12);
+  border: 1px solid rgba(5, 150, 105,0.35);
 }
 
 .signal-badge-sell {
-  background: rgba(242, 54, 69,0.12);
-  border: 1px solid rgba(242, 54, 69,0.35);
+  background: rgba(220, 38, 38,0.12);
+  border: 1px solid rgba(220, 38, 38,0.35);
 }
 
 .signal-badge-label {
@@ -147,11 +147,11 @@
 }
 
 .signal-badge-buy .signal-badge-label {
-  color: #089981;
+  color: #059669;
 }
 
 .signal-badge-sell .signal-badge-label {
-  color: #f23645;
+  color: #dc2626;
 }
 
 .signal-badge-price {
@@ -165,14 +165,14 @@
   font-family: var(--font-display);
   font-size: 1.5rem;
   font-weight: 700;
-  color: #089981;
+  color: #059669;
   letter-spacing: 0.04em;
   margin-bottom: 2px;
 }
 
 .signal-badge-support {
   font-size: 0.625rem;
-  color: rgba(8, 153, 129,0.6);
+  color: rgba(5, 150, 105,0.6);
   margin-bottom: 10px;
 }
 
@@ -218,13 +218,13 @@
 }
 
 .dot-b {
-  color: #089981;
-  background: rgba(8, 153, 129,0.15);
+  color: #059669;
+  background: rgba(5, 150, 105,0.15);
 }
 
 .dot-s {
-  color: #f23645;
-  background: rgba(242, 54, 69,0.15);
+  color: #dc2626;
+  background: rgba(220, 38, 38,0.15);
 }
 
 .chart-wrapper {

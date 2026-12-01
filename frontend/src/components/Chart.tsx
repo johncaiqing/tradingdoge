@@ -92,8 +92,8 @@ export const StockChart: React.FC<ChartProps> = ({ data, ma20, ma60, ma120, ema2
 
       // 趋势带：上轨填充色带，下轨用背景色擦除，最终只在上轨/下轨之间显示色带
       const bandUpperSeries = chart.addAreaSeries({
-        topColor: 'rgba(8, 153, 129, 0.16)',
-        bottomColor: 'rgba(8, 153, 129, 0.16)',
+        topColor: 'rgba(5, 150, 105, 0.22)',
+        bottomColor: 'rgba(5, 150, 105, 0.22)',
         lineColor: 'transparent',
         lineWidth: 1,
         priceLineVisible: false,
@@ -112,12 +112,12 @@ export const StockChart: React.FC<ChartProps> = ({ data, ma20, ma60, ma120, ema2
       bandLowerRef.current = bandLowerSeries;
 
       const candleSeries = chart.addCandlestickSeries({
-        upColor: '#089981',
-        downColor: '#f23645',
-        borderUpColor: '#089981',
-        borderDownColor: '#f23645',
-        wickUpColor: '#089981',
-        wickDownColor: '#f23645'
+        upColor: '#059669',
+        downColor: '#dc2626',
+        borderUpColor: '#059669',
+        borderDownColor: '#dc2626',
+        wickUpColor: '#059669',
+        wickDownColor: '#dc2626'
       });
 
       seriesRef.current = candleSeries;

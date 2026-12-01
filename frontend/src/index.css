@@ -22,10 +22,10 @@
   --accent-gold-glow: rgba(37, 99, 235, 0.12);
 
   /* 信号颜色 */
-  --signal-bull: #089981;
-  --signal-bull-dim: #067a67;
-  --signal-bear: #f23645;
-  --signal-bear-dim: #d02a37;
+  --signal-bull: #059669;
+  --signal-bull-dim: #047857;
+  --signal-bear: #dc2626;
+  --signal-bear-dim: #b91c1c;
 
   /* 边框 */
   --border-subtle: rgba(0, 0, 0, 0.06);

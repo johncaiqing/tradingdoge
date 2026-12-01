@@ -43,7 +43,7 @@ export const StockDetail: React.FC = () => {
   }));
 
   const bandFillColor = (qb: number) =>
-    qb === 1 ? 'rgba(8, 153, 129, 0.18)' : qb === -1 ? 'rgba(242, 54, 69, 0.18)' : 'rgba(0, 0, 0, 0.06)';
+    qb === 1 ? 'rgba(5, 150, 105, 0.22)' : qb === -1 ? 'rgba(220, 38, 38, 0.22)' : 'rgba(0, 0, 0, 0.06)';
 
   const buildLine = (field: 'ma20' | 'ma60' | 'ma120' | 'ema20' | 'ema60' | 'ema120' | 'smma') =>
     data
