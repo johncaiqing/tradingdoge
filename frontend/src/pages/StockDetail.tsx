@@ -42,21 +42,29 @@ export const StockDetail: React.FC = () => {
     close: d.close
   }));
 
-  const qbColor = (qb: number) => (qb === 1 ? '#00ff88' : qb === -1 ? '#ff4444' : '#888888');
+  const bandFillColor = (qb: number) =>
+    qb === 1 ? 'rgba(0, 255, 136, 0.25)' : qb === -1 ? 'rgba(255, 68, 68, 0.25)' : 'rgba(136, 136, 136, 0.18)';
 
-  const buildLine = (field: 'ma20' | 'ma60' | 'ma120' | 'ema20' | 'ema60' | 'ema120' | 'smma' | 'longV' | 'shortV') =>
+  const buildLine = (field: 'ma20' | 'ma60' | 'ma120' | 'ema20' | 'ema60' | 'ema120' | 'smma') =>
     data
       .filter(d => d[field] !== null)
-      .map(d => {
-        const point: { time: any; value: number; color?: string } = {
-          time: Math.floor(new Date(d.datetime).getTime() / 1000),
-          value: d[field]!
-        };
-        if (field === 'longV' || field === 'shortV') {
-          point.color = qbColor(d.qb);
-        }
-        return point;
-      });
+      .map(d => ({
+        time: Math.floor(new Date(d.datetime).getTime() / 1000) as any,
+        value: d[field]!
+      }));
+
+  const band = (() => {
+    const upper: Array<{ time: any; value: number; topColor: string; bottomColor: string; lineColor: string }> = [];
+    const lower: Array<{ time: any; value: number; topColor: string; bottomColor: string; lineColor: string }> = [];
+    for (const d of data) {
+      if (d.longV === null || d.shortV === null) continue;
+      const time = Math.floor(new Date(d.datetime).getTime() / 1000);
+      const fill = bandFillColor(d.qb);
+      upper.push({ time, value: d.longV, topColor: fill, bottomColor: fill, lineColor: 'transparent' });
+      lower.push({ time, value: d.shortV, topColor: '#242424', bottomColor: '#242424', lineColor: 'transparent' });
+    }
+    return { upper, lower };
+  })();
 
   return (
     <div className="stock-detail">
@@ -94,8 +102,8 @@ export const StockDetail: React.FC = () => {
                 ema60={buildLine('ema60')}
                 ema120={buildLine('ema120')}
                 smma={buildLine('smma')}
-                longV={buildLine('longV')}
-                shortV={buildLine('shortV')}
+                bandUpper={band.upper}
+                bandLower={band.lower}
               />
             )}
             <div className="chart-watermark">Tradingdoge.com</div>

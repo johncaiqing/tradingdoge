@@ -7,6 +7,14 @@ export interface LineData {
   color?: string;
 }
 
+export interface BandData {
+  time: UTCTimestamp;
+  value: number;
+  topColor: string;
+  bottomColor: string;
+  lineColor: string;
+}
+
 interface ChartProps {
   data: Array<{
     time: UTCTimestamp;
@@ -22,29 +30,29 @@ interface ChartProps {
   ema60: LineData[];
   ema120: LineData[];
   smma: LineData[];
-  longV: LineData[];
-  shortV: LineData[];
+  bandUpper: BandData[];
+  bandLower: BandData[];
 }
 
-const LINE_CONFIGS: { key: keyof Omit<ChartProps, 'data'>; color: string; lineWidth: LineWidth }[] = [
+const LINE_CONFIGS: { key: keyof Omit<ChartProps, 'data' | 'bandUpper' | 'bandLower'>; color: string; lineWidth: LineWidth }[] = [
   { key: 'ma20', color: '#ffd700', lineWidth: 2 },
   { key: 'ma60', color: '#00bfff', lineWidth: 2 },
   { key: 'ma120', color: '#ff8c00', lineWidth: 2 },
   { key: 'ema20', color: '#ff69b4', lineWidth: 2 },
   { key: 'ema60', color: '#9370db', lineWidth: 2 },
   { key: 'ema120', color: '#32cd32', lineWidth: 2 },
-  { key: 'smma', color: '#f5f5f5', lineWidth: 2 },
-  { key: 'longV', color: '#00ff88', lineWidth: 1 },
-  { key: 'shortV', color: '#ff4444', lineWidth: 1 }
+  { key: 'smma', color: '#f5f5f5', lineWidth: 2 }
 ];
 
-export const StockChart: React.FC<ChartProps> = ({ data, ma20, ma60, ma120, ema20, ema60, ema120, smma, longV, shortV }) => {
+export const StockChart: React.FC<ChartProps> = ({ data, ma20, ma60, ma120, ema20, ema60, ema120, smma, bandUpper, bandLower }) => {
   const containerRef = React.useRef<HTMLDivElement>(null);
   const chartRef = React.useRef<any>(null);
   const seriesRef = React.useRef<any>(null);
   const lineRefs = React.useRef<Record<string, any>>({});
+  const bandUpperRef = React.useRef<any>(null);
+  const bandLowerRef = React.useRef<any>(null);
 
-  const lineData = { ma20, ma60, ma120, ema20, ema60, ema120, smma, longV, shortV };
+  const lineData = { ma20, ma60, ma120, ema20, ema60, ema120, smma };
 
   React.useEffect(() => {
     if (!containerRef.current) return;
@@ -82,6 +90,27 @@ export const StockChart: React.FC<ChartProps> = ({ data, ma20, ma60, ma120, ema2
 
       chartRef.current = chart;
 
+      // 趋势带：上轨填充色带，下轨用背景色擦除，最终只在上轨/下轨之间显示色带
+      const bandUpperSeries = chart.addAreaSeries({
+        topColor: 'rgba(0, 255, 136, 0.16)',
+        bottomColor: 'rgba(0, 255, 136, 0.16)',
+        lineColor: 'transparent',
+        lineWidth: 1,
+        priceLineVisible: false,
+        lastValueVisible: false
+      });
+      bandUpperRef.current = bandUpperSeries;
+
+      const bandLowerSeries = chart.addAreaSeries({
+        topColor: '#242424',
+        bottomColor: '#242424',
+        lineColor: 'transparent',
+        lineWidth: 1,
+        priceLineVisible: false,
+        lastValueVisible: false
+      });
+      bandLowerRef.current = bandLowerSeries;
+
       const candleSeries = chart.addCandlestickSeries({
         upColor: '#00ff88',
         downColor: '#ff4444',
@@ -104,6 +133,8 @@ export const StockChart: React.FC<ChartProps> = ({ data, ma20, ma60, ma120, ema2
       }
 
       if (data.length > 0) {
+        bandUpperSeries.setData(bandUpper);
+        bandLowerSeries.setData(bandLower);
         candleSeries.setData(data);
         for (const { key } of LINE_CONFIGS) {
           lineRefs.current[key]?.setData(lineData[key]);
@@ -131,13 +162,15 @@ export const StockChart: React.FC<ChartProps> = ({ data, ma20, ma60, ma120, ema2
 
   React.useEffect(() => {
     if (seriesRef.current && data.length > 0) {
+      bandUpperRef.current?.setData(bandUpper);
+      bandLowerRef.current?.setData(bandLower);
       seriesRef.current.setData(data);
       for (const { key } of LINE_CONFIGS) {
         lineRefs.current[key]?.setData(lineData[key]);
       }
       chartRef.current?.timeScale().fitContent();
     }
-  }, [data, ma20, ma60, ma120, ema20, ema60, ema120, smma, longV, shortV]);
+  }, [data, ma20, ma60, ma120, ema20, ema60, ema120, smma, bandUpper, bandLower]);
 
   return <div ref={containerRef} className="chart-wrapper" />;
 };
