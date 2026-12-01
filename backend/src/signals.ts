@@ -1,4 +1,4 @@
-import { OHLCV, Signal, Interval } from './types';
+import { OHLCV, Signal, Interval, CRYPTO_SYMBOLS } from './types';
 import { insertSignal, signalExists, getStockData, getSignals } from './database';
 import { notifyAllBSignal } from './notifier';
 
@@ -244,6 +244,36 @@ export async function processStockData(symbol: string, interval: string): Promis
   }
 }
 
+// 把数据源的 naive datetime 转成 UTC ISO 8601（Z 结尾），消除前端时区解析歧义。
+// 股票(Twelvedata)是美东时间 America/New_York；加密(Binance)已是 UTC。
+function normalizeDatetime(datetime: string, isCrypto: boolean): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}):(\d{2}))?$/.exec(datetime);
+  if (!m) return datetime;
+  const [, y, mo, d, hh = '0', mm = '0', ss = '0'] = m;
+
+  if (isCrypto) {
+    return `${y}-${mo}-${d}T${hh}:${mm}:${ss}Z`;
+  }
+
+  // 美东墙上时间：先当作 UTC 组装成名义值，再按当时的美东偏移转回真实 UTC
+  const nominalUtc = Date.UTC(+y, +mo - 1, +d, +hh, +mm, +ss);
+  const offsetMin = tzOffsetMinutes(new Date(nominalUtc), 'America/New_York');
+  return new Date(nominalUtc - offsetMin * 60000).toISOString();
+}
+
+function tzOffsetMinutes(date: Date, timeZone: string): number {
+  const dtf = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    hourCycle: 'h23',
+    year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit'
+  });
+  const parts = dtf.formatToParts(date);
+  const pick = (t: string) => Number(parts.find(p => p.type === t)?.value ?? 0);
+  const asUtc = Date.UTC(pick('year'), pick('month') - 1, pick('day'), pick('hour'), pick('minute'), pick('second'));
+  return Math.round((asUtc - date.getTime()) / 60000);
+}
+
 // 获取带均线的K线数据
 export interface CandleWithMA {
   datetime: string;
@@ -266,6 +296,7 @@ export interface CandleWithMA {
 
 export async function getCandlesWithMA(symbol: string, interval: string, limit?: number): Promise<CandleWithMA[]> {
   const data = await getStockData(symbol, interval, limit);
+  const isCrypto = CRYPTO_SYMBOLS.has(symbol);
   const ma20 = calculateSMA(data, 20);
   const ma60 = calculateSMA(data, 60);
   const ma120 = calculateSMA(data, 120);
@@ -275,7 +306,7 @@ export async function getCandlesWithMA(symbol: string, interval: string, limit?:
   const xyz = computeXYZ(data);
 
   return data.map((d, i) => ({
-    datetime: d.datetime,
+    datetime: normalizeDatetime(d.datetime, isCrypto),
     open: d.open,
     high: d.high,
     low: d.low,
