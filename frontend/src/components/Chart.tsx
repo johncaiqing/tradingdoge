@@ -1,5 +1,5 @@
 import React from 'react';
-import type { UTCTimestamp, LineWidth } from 'lightweight-charts';
+import type { UTCTimestamp } from 'lightweight-charts';
 
 export interface LineData {
   time: UTCTimestamp;
@@ -7,12 +7,11 @@ export interface LineData {
   color?: string;
 }
 
-export interface BandData {
+export interface BandPoint {
   time: UTCTimestamp;
-  value: number;
-  topColor: string;
-  bottomColor: string;
-  lineColor: string;
+  top: number;
+  bottom: number;
+  color: string;
 }
 
 interface ChartProps {
@@ -24,27 +23,96 @@ interface ChartProps {
     close: number;
   }>;
   smma: LineData[];
-  bandUpper: BandData[];
-  bandLower: BandData[];
-  bandUpper2: BandData[];
-  bandLower2: BandData[];
+  band1: BandPoint[];
+  band2: BandPoint[];
 }
 
-const LINE_CONFIGS: { key: keyof Omit<ChartProps, 'data' | 'bandUpper' | 'bandLower' | 'bandUpper2' | 'bandLower2'>; color: string; lineWidth: LineWidth }[] = [
-  { key: 'smma', color: '#111827', lineWidth: 2 }
-];
+const SMMA_COLOR = '#111827';
 
-export const StockChart: React.FC<ChartProps> = ({ data, smma, bandUpper, bandLower, bandUpper2, bandLower2 }) => {
+// 用 canvas primitive 绘制可重叠的填充色带：两条带各自独立填充，互不擦除。
+function createBandPrimitive() {
+  let series: any = null;
+  let chart: any = null;
+  let b1: BandPoint[] = [];
+  let b2: BandPoint[] = [];
+
+  const fillQuad = (
+    ctx: CanvasRenderingContext2D,
+    x1: number, x2: number,
+    yt1: number, yt2: number,
+    yb1: number, yb2: number,
+    color: string
+  ) => {
+    if (color === 'transparent') return;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(x1, yt1);
+    ctx.lineTo(x2, yt2);
+    ctx.lineTo(x2, yb2);
+    ctx.lineTo(x1, yb1);
+    ctx.closePath();
+    ctx.fill();
+  };
+
+  const drawBand = (ctx: CanvasRenderingContext2D, pts: BandPoint[], width: number) => {
+    if (!chart || !series || pts.length < 2) return;
+    const ts = chart.timeScale();
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i];
+      const b = pts[i + 1];
+      const x1 = ts.timeToCoordinate(a.time);
+      const x2 = ts.timeToCoordinate(b.time);
+      if (x1 == null || x2 == null) continue;
+      if ((x1 < 0 && x2 < 0) || (x1 > width && x2 > width)) continue;
+      const yt1 = series.priceToCoordinate(a.top);
+      const yt2 = series.priceToCoordinate(b.top);
+      const yb1 = series.priceToCoordinate(a.bottom);
+      const yb2 = series.priceToCoordinate(b.bottom);
+      if (yt1 == null || yt2 == null || yb1 == null || yb2 == null) continue;
+
+      if (a.color === b.color) {
+        fillQuad(ctx, x1, x2, yt1, yt2, yb1, yb2, a.color);
+      } else {
+        const xm = (x1 + x2) / 2;
+        fillQuad(ctx, x1, xm, yt1, yt2, yb1, yb2, a.color);
+        fillQuad(ctx, xm, x2, yt1, yt2, yb1, yb2, b.color);
+      }
+    }
+  };
+
+  return {
+    setData(band1: BandPoint[], band2: BandPoint[]) {
+      b1 = band1;
+      b2 = band2;
+    },
+    attached(param: any) {
+      series = param.series;
+      chart = param.chart;
+    },
+    paneViews() {
+      return [{
+        zOrder: (): 'bottom' => 'bottom',
+        renderer() {
+          return {
+            draw(target: any) {
+              target.useMediaCoordinateSpace((scope: any) => {
+                drawBand(scope.context, b2, scope.mediaSize.width);
+                drawBand(scope.context, b1, scope.mediaSize.width);
+              });
+            }
+          };
+        }
+      }];
+    }
+  };
+}
+
+export const StockChart: React.FC<ChartProps> = ({ data, smma, band1, band2 }) => {
   const containerRef = React.useRef<HTMLDivElement>(null);
   const chartRef = React.useRef<any>(null);
   const seriesRef = React.useRef<any>(null);
-  const lineRefs = React.useRef<Record<string, any>>({});
-  const bandUpperRef = React.useRef<any>(null);
-  const bandLowerRef = React.useRef<any>(null);
-  const bandUpper2Ref = React.useRef<any>(null);
-  const bandLower2Ref = React.useRef<any>(null);
-
-  const lineData = { smma };
+  const smmaRef = React.useRef<any>(null);
+  const bandPrimitiveRef = React.useRef<any>(null);
 
   React.useEffect(() => {
     if (!containerRef.current) return;
@@ -84,47 +152,6 @@ export const StockChart: React.FC<ChartProps> = ({ data, smma, bandUpper, bandLo
 
       chartRef.current = chart;
 
-      // 趋势带：上轨填充色带，下轨用背景色擦除，最终只在上轨/下轨之间显示色带
-      const bandUpperSeries = chart.addAreaSeries({
-        topColor: 'rgba(5, 150, 105, 0.22)',
-        bottomColor: 'rgba(5, 150, 105, 0.22)',
-        lineColor: 'transparent',
-        lineWidth: 1,
-        priceLineVisible: false,
-        lastValueVisible: false
-      });
-      bandUpperRef.current = bandUpperSeries;
-
-      const bandLowerSeries = chart.addAreaSeries({
-        topColor: '#ffffff',
-        bottomColor: '#ffffff',
-        lineColor: 'transparent',
-        lineWidth: 1,
-        priceLineVisible: false,
-        lastValueVisible: false
-      });
-      bandLowerRef.current = bandLowerSeries;
-
-      const bandUpper2Series = chart.addAreaSeries({
-        topColor: 'rgba(33, 150, 243, 0.15)',
-        bottomColor: 'rgba(33, 150, 243, 0.15)',
-        lineColor: 'transparent',
-        lineWidth: 1,
-        priceLineVisible: false,
-        lastValueVisible: false
-      });
-      bandUpper2Ref.current = bandUpper2Series;
-
-      const bandLower2Series = chart.addAreaSeries({
-        topColor: '#ffffff',
-        bottomColor: '#ffffff',
-        lineColor: 'transparent',
-        lineWidth: 1,
-        priceLineVisible: false,
-        lastValueVisible: false
-      });
-      bandLower2Ref.current = bandLower2Series;
-
       const candleSeries = chart.addCandlestickSeries({
         upColor: '#059669',
         downColor: '#dc2626',
@@ -133,28 +160,24 @@ export const StockChart: React.FC<ChartProps> = ({ data, smma, bandUpper, bandLo
         wickUpColor: '#059669',
         wickDownColor: '#dc2626'
       });
-
       seriesRef.current = candleSeries;
 
-      for (const { key, color, lineWidth } of LINE_CONFIGS) {
-        const line = chart.addLineSeries({
-          color,
-          lineWidth,
-          priceLineVisible: false,
-          lastValueVisible: false
-        });
-        lineRefs.current[key] = line;
-      }
+      const bandPrimitive = createBandPrimitive();
+      candleSeries.attachPrimitive(bandPrimitive);
+      bandPrimitiveRef.current = bandPrimitive;
+
+      const smmaLine = chart.addLineSeries({
+        color: SMMA_COLOR,
+        lineWidth: 2,
+        priceLineVisible: false,
+        lastValueVisible: false
+      });
+      smmaRef.current = smmaLine;
 
       if (data.length > 0) {
-        bandUpperSeries.setData(bandUpper);
-        bandLowerSeries.setData(bandLower);
-        bandUpper2Series.setData(bandUpper2);
-        bandLower2Series.setData(bandLower2);
+        bandPrimitive.setData(band1, band2);
         candleSeries.setData(data);
-        for (const { key } of LINE_CONFIGS) {
-          lineRefs.current[key]?.setData(lineData[key]);
-        }
+        smmaLine.setData(smma);
         chart.timeScale().scrollToRealTime();
       }
 
@@ -178,17 +201,12 @@ export const StockChart: React.FC<ChartProps> = ({ data, smma, bandUpper, bandLo
 
   React.useEffect(() => {
     if (seriesRef.current && data.length > 0) {
-      bandUpperRef.current?.setData(bandUpper);
-      bandLowerRef.current?.setData(bandLower);
-      bandUpper2Ref.current?.setData(bandUpper2);
-      bandLower2Ref.current?.setData(bandLower2);
+      bandPrimitiveRef.current?.setData(band1, band2);
       seriesRef.current.setData(data);
-      for (const { key } of LINE_CONFIGS) {
-        lineRefs.current[key]?.setData(lineData[key]);
-      }
+      smmaRef.current?.setData(smma);
       chartRef.current?.timeScale().scrollToRealTime();
     }
-  }, [data, smma, bandUpper, bandLower, bandUpper2, bandLower2]);
+  }, [data, smma, band1, band2]);
 
   return <div ref={containerRef} className="chart-wrapper" />;
 };

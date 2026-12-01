@@ -42,9 +42,6 @@ export const StockDetail: React.FC = () => {
     close: d.close
   }));
 
-  const bandFillColor = (qb: number) =>
-    qb === 1 ? 'rgba(5, 150, 105, 0.22)' : qb === -1 ? 'rgba(220, 38, 38, 0.22)' : 'rgba(0, 0, 0, 0.06)';
-
   const buildLine = (field: 'smma') =>
     data
       .filter(d => d[field] !== null)
@@ -53,26 +50,21 @@ export const StockDetail: React.FC = () => {
         value: d[field]!
       }));
 
-  const band = (() => {
-    const upper: Array<{ time: any; value: number; topColor: string; bottomColor: string; lineColor: string }> = [];
-    const lower: Array<{ time: any; value: number; topColor: string; bottomColor: string; lineColor: string }> = [];
-    const upper2: Array<{ time: any; value: number; topColor: string; bottomColor: string; lineColor: string }> = [];
-    const lower2: Array<{ time: any; value: number; topColor: string; bottomColor: string; lineColor: string }> = [];
-    for (const d of data) {
-      if (d.up1 === null || d.low1 === null) continue;
-      const time = Math.floor(new Date(d.datetime).getTime() / 1000);
-      const fill = bandFillColor(d.qb);
-      upper.push({ time, value: d.up1, topColor: fill, bottomColor: fill, lineColor: 'transparent' });
-      lower.push({ time, value: d.low1, topColor: '#ffffff', bottomColor: '#ffffff', lineColor: 'transparent' });
-    }
-    for (const d of data) {
-      if (d.up2 === null || d.low2 === null) continue;
-      const time = Math.floor(new Date(d.datetime).getTime() / 1000);
-      upper2.push({ time, value: d.up2, topColor: 'rgba(33, 150, 243, 0.15)', bottomColor: 'rgba(33, 150, 243, 0.15)', lineColor: 'transparent' });
-      lower2.push({ time, value: d.low2, topColor: '#ffffff', bottomColor: '#ffffff', lineColor: 'transparent' });
-    }
-    return { upper, lower, upper2, lower2 };
-  })();
+  const band1Color = (qb: number) =>
+    qb === 1 ? 'rgba(5, 150, 105, 0.22)' : qb === -1 ? 'rgba(220, 38, 38, 0.22)' : 'rgba(0, 0, 0, 0.06)';
+
+  const buildBand = (topField: 'up1' | 'up2', bottomField: 'low1' | 'low2', colorFn: (d: OHLCV) => string) =>
+    data
+      .filter(d => d[topField] !== null && d[bottomField] !== null)
+      .map(d => ({
+        time: Math.floor(new Date(d.datetime).getTime() / 1000) as any,
+        top: d[topField]!,
+        bottom: d[bottomField]!,
+        color: colorFn(d)
+      }));
+
+  const band1 = buildBand('up1', 'low1', d => band1Color(d.qb));
+  const band2 = buildBand('up2', 'low2', () => 'rgba(33, 150, 243, 0.15)');
 
   return (
     <div className="stock-detail">
@@ -104,10 +96,8 @@ export const StockDetail: React.FC = () => {
               <StockChart
                 data={chartData}
                 smma={buildLine('smma')}
-                bandUpper={band.upper}
-                bandLower={band.lower}
-                bandUpper2={band.upper2}
-                bandLower2={band.lower2}
+                band1={band1}
+                band2={band2}
               />
             )}
             <div className="chart-watermark">Tradingdoge.com</div>
