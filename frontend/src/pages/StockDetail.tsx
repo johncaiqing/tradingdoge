@@ -43,7 +43,7 @@ export const StockDetail: React.FC = () => {
   }));
 
   const bandFillColor = (qb: number) =>
-    qb === 1 ? 'rgba(0, 255, 136, 0.25)' : qb === -1 ? 'rgba(255, 68, 68, 0.25)' : 'rgba(136, 136, 136, 0.18)';
+    qb === 1 ? 'rgba(8, 153, 129, 0.18)' : qb === -1 ? 'rgba(242, 54, 69, 0.18)' : 'rgba(0, 0, 0, 0.06)';
 
   const buildLine = (field: 'ma20' | 'ma60' | 'ma120' | 'ema20' | 'ema60' | 'ema120' | 'smma') =>
     data
@@ -61,7 +61,7 @@ export const StockDetail: React.FC = () => {
       const time = Math.floor(new Date(d.datetime).getTime() / 1000);
       const fill = bandFillColor(d.qb);
       upper.push({ time, value: d.longV, topColor: fill, bottomColor: fill, lineColor: 'transparent' });
-      lower.push({ time, value: d.shortV, topColor: '#242424', bottomColor: '#242424', lineColor: 'transparent' });
+      lower.push({ time, value: d.shortV, topColor: '#ffffff', bottomColor: '#ffffff', lineColor: 'transparent' });
     }
     return { upper, lower };
   })();

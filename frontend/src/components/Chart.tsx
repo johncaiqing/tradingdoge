@@ -35,13 +35,13 @@ interface ChartProps {
 }
 
 const LINE_CONFIGS: { key: keyof Omit<ChartProps, 'data' | 'bandUpper' | 'bandLower'>; color: string; lineWidth: LineWidth }[] = [
-  { key: 'ma20', color: '#ffd700', lineWidth: 2 },
-  { key: 'ma60', color: '#00bfff', lineWidth: 2 },
-  { key: 'ma120', color: '#ff8c00', lineWidth: 2 },
-  { key: 'ema20', color: '#ff69b4', lineWidth: 2 },
-  { key: 'ema60', color: '#9370db', lineWidth: 2 },
-  { key: 'ema120', color: '#32cd32', lineWidth: 2 },
-  { key: 'smma', color: '#f5f5f5', lineWidth: 2 }
+  { key: 'ma20', color: '#0ea5e9', lineWidth: 2 },
+  { key: 'ma60', color: '#8b5cf6', lineWidth: 2 },
+  { key: 'ma120', color: '#f97316', lineWidth: 2 },
+  { key: 'ema20', color: '#ec4899', lineWidth: 2 },
+  { key: 'ema60', color: '#06b6d4', lineWidth: 2 },
+  { key: 'ema120', color: '#84cc16', lineWidth: 2 },
+  { key: 'smma', color: '#111827', lineWidth: 2 }
 ];
 
 export const StockChart: React.FC<ChartProps> = ({ data, ma20, ma60, ma120, ema20, ema60, ema120, smma, bandUpper, bandLower }) => {
@@ -69,22 +69,22 @@ export const StockChart: React.FC<ChartProps> = ({ data, ma20, ma60, ma120, ema2
 
       const chart = createChart(container, {
         layout: {
-          background: { type: ColorType.Solid, color: '#242424' },
-          textColor: '#888'
+          background: { type: ColorType.Solid, color: '#ffffff' },
+          textColor: '#666'
         },
         grid: {
-          vertLines: { color: '#333' },
-          horzLines: { color: '#333' }
+          vertLines: { color: '#e5e5e5' },
+          horzLines: { color: '#e5e5e5' }
         },
         width: container.clientWidth,
         height: container.clientHeight || 420,
         timeScale: {
-          borderColor: '#333',
+          borderColor: '#e5e5e5',
           timeVisible: true,
           secondsVisible: false
         },
         rightPriceScale: {
-          borderColor: '#333'
+          borderColor: '#e5e5e5'
         }
       });
 
@@ -92,8 +92,8 @@ export const StockChart: React.FC<ChartProps> = ({ data, ma20, ma60, ma120, ema2
 
       // 趋势带：上轨填充色带，下轨用背景色擦除，最终只在上轨/下轨之间显示色带
       const bandUpperSeries = chart.addAreaSeries({
-        topColor: 'rgba(0, 255, 136, 0.16)',
-        bottomColor: 'rgba(0, 255, 136, 0.16)',
+        topColor: 'rgba(8, 153, 129, 0.16)',
+        bottomColor: 'rgba(8, 153, 129, 0.16)',
         lineColor: 'transparent',
         lineWidth: 1,
         priceLineVisible: false,
@@ -102,8 +102,8 @@ export const StockChart: React.FC<ChartProps> = ({ data, ma20, ma60, ma120, ema2
       bandUpperRef.current = bandUpperSeries;
 
       const bandLowerSeries = chart.addAreaSeries({
-        topColor: '#242424',
-        bottomColor: '#242424',
+        topColor: '#ffffff',
+        bottomColor: '#ffffff',
         lineColor: 'transparent',
         lineWidth: 1,
         priceLineVisible: false,
@@ -112,12 +112,12 @@ export const StockChart: React.FC<ChartProps> = ({ data, ma20, ma60, ma120, ema2
       bandLowerRef.current = bandLowerSeries;
 
       const candleSeries = chart.addCandlestickSeries({
-        upColor: '#00ff88',
-        downColor: '#ff4444',
-        borderUpColor: '#00ff88',
-        borderDownColor: '#ff4444',
-        wickUpColor: '#00ff88',
-        wickDownColor: '#ff4444'
+        upColor: '#089981',
+        downColor: '#f23645',
+        borderUpColor: '#089981',
+        borderDownColor: '#f23645',
+        wickUpColor: '#089981',
+        wickDownColor: '#f23645'
       });
 
       seriesRef.current = candleSeries;

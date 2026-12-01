@@ -192,7 +192,7 @@
 .btn-like.liked {
   color: var(--signal-bear);
   border-color: var(--signal-bear-dim);
-  background: rgba(255, 23, 68, 0.08);
+  background: rgba(242, 54, 69, 0.08);
 }
 
 .loading, .empty {

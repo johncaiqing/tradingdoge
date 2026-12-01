@@ -2,41 +2,41 @@
 @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap');
 
 :root {
-  /* 神秘黑色主题 - 高级感配色 */
-  --bg-deep: #030304;
-  --bg-primary: #08080c;
-  --bg-secondary: #0e0e14;
-  --bg-card: #14141a;
-  --bg-card-hover: #1a1a22;
-  --bg-elevated: #1e1e28;
+  /* 白色主题 - 简洁配色 */
+  --bg-deep: #ffffff;
+  --bg-primary: #ffffff;
+  --bg-secondary: #f4f4f5;
+  --bg-card: #ffffff;
+  --bg-card-hover: #f7f7f8;
+  --bg-elevated: #ffffff;
 
   /* 文字颜色 */
-  --text-primary: #f0f0f4;
-  --text-secondary: #9090a8;
-  --text-muted: #5a5a70;
+  --text-primary: #171717;
+  --text-secondary: #52525b;
+  --text-muted: #9ca3af;
 
-  /* 强调色 - 奢华金色 */
-  --accent-gold: #c9a227;
-  --accent-gold-light: #e8c547;
-  --accent-gold-dim: #8a6f1a;
-  --accent-gold-glow: rgba(201, 162, 39, 0.15);
+  /* 强调色 - 蓝色 */
+  --accent-gold: #2563eb;
+  --accent-gold-light: #3b82f6;
+  --accent-gold-dim: #1d4ed8;
+  --accent-gold-glow: rgba(37, 99, 235, 0.12);
 
   /* 信号颜色 */
-  --signal-bull: #00c853;
-  --signal-bull-dim: #009624;
-  --signal-bear: #ff1744;
-  --signal-bear-dim: #d4002f;
+  --signal-bull: #089981;
+  --signal-bull-dim: #067a67;
+  --signal-bear: #f23645;
+  --signal-bear-dim: #d02a37;
 
   /* 边框 */
-  --border-subtle: rgba(255, 255, 255, 0.04);
-  --border-light: rgba(255, 255, 255, 0.08);
-  --border-accent: rgba(201, 162, 39, 0.25);
+  --border-subtle: rgba(0, 0, 0, 0.06);
+  --border-light: rgba(0, 0, 0, 0.10);
+  --border-accent: rgba(37, 99, 235, 0.25);
 
   /* 阴影 */
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
-  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.4);
-  --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.5);
-  --shadow-gold: 0 0 40px rgba(201, 162, 39, 0.1);
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.06);
+  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.10);
+  --shadow-gold: 0 0 40px rgba(37, 99, 235, 0.06);
 
   /* 字体 */
   --font-display: 'Cormorant Garamond', 'Playfair Display', serif;
@@ -60,13 +60,6 @@ body {
   color: var(--text-primary);
   line-height: 1.6;
   min-height: 100vh;
-
-  /* 优雅的背景层次 */
-  background-image:
-    radial-gradient(ellipse 80% 50% at 50% -20%, rgba(201, 162, 39, 0.08) 0%, transparent 50%),
-    radial-gradient(ellipse 60% 40% at 100% 100%, rgba(100, 80, 180, 0.05) 0%, transparent 50%),
-    linear-gradient(180deg, var(--bg-deep) 0%, #050508 100%);
-  background-attachment: fixed;
 }
 
 a {
@@ -88,7 +81,7 @@ a {
   gap: 4px;
   padding: 28px 0;
   border-bottom: 1px solid var(--border-subtle);
-  background: linear-gradient(180deg, rgba(201, 162, 39, 0.03) 0%, transparent 100%);
+  background: linear-gradient(180deg, rgba(37, 99, 235, 0.03) 0%, transparent 100%);
 }
 
 .nav a {
