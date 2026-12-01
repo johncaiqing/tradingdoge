@@ -23,12 +23,6 @@ interface ChartProps {
     low: number;
     close: number;
   }>;
-  ma20: LineData[];
-  ma60: LineData[];
-  ma120: LineData[];
-  ema20: LineData[];
-  ema60: LineData[];
-  ema120: LineData[];
   smma: LineData[];
   bandUpper: BandData[];
   bandLower: BandData[];
@@ -37,16 +31,10 @@ interface ChartProps {
 }
 
 const LINE_CONFIGS: { key: keyof Omit<ChartProps, 'data' | 'bandUpper' | 'bandLower' | 'bandUpper2' | 'bandLower2'>; color: string; lineWidth: LineWidth }[] = [
-  { key: 'ma20', color: '#0ea5e9', lineWidth: 2 },
-  { key: 'ma60', color: '#8b5cf6', lineWidth: 2 },
-  { key: 'ma120', color: '#f97316', lineWidth: 2 },
-  { key: 'ema20', color: '#ec4899', lineWidth: 2 },
-  { key: 'ema60', color: '#06b6d4', lineWidth: 2 },
-  { key: 'ema120', color: '#84cc16', lineWidth: 2 },
   { key: 'smma', color: '#111827', lineWidth: 2 }
 ];
 
-export const StockChart: React.FC<ChartProps> = ({ data, ma20, ma60, ma120, ema20, ema60, ema120, smma, bandUpper, bandLower, bandUpper2, bandLower2 }) => {
+export const StockChart: React.FC<ChartProps> = ({ data, smma, bandUpper, bandLower, bandUpper2, bandLower2 }) => {
   const containerRef = React.useRef<HTMLDivElement>(null);
   const chartRef = React.useRef<any>(null);
   const seriesRef = React.useRef<any>(null);
@@ -56,7 +44,7 @@ export const StockChart: React.FC<ChartProps> = ({ data, ma20, ma60, ma120, ema2
   const bandUpper2Ref = React.useRef<any>(null);
   const bandLower2Ref = React.useRef<any>(null);
 
-  const lineData = { ma20, ma60, ma120, ema20, ema60, ema120, smma };
+  const lineData = { smma };
 
   React.useEffect(() => {
     if (!containerRef.current) return;
@@ -200,7 +188,7 @@ export const StockChart: React.FC<ChartProps> = ({ data, ma20, ma60, ma120, ema2
       }
       chartRef.current?.timeScale().scrollToRealTime();
     }
-  }, [data, ma20, ma60, ma120, ema20, ema60, ema120, smma, bandUpper, bandLower, bandUpper2, bandLower2]);
+  }, [data, smma, bandUpper, bandLower, bandUpper2, bandLower2]);
 
   return <div ref={containerRef} className="chart-wrapper" />;
 };

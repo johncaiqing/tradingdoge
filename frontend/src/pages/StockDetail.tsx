@@ -45,7 +45,7 @@ export const StockDetail: React.FC = () => {
   const bandFillColor = (qb: number) =>
     qb === 1 ? 'rgba(5, 150, 105, 0.22)' : qb === -1 ? 'rgba(220, 38, 38, 0.22)' : 'rgba(0, 0, 0, 0.06)';
 
-  const buildLine = (field: 'ma20' | 'ma60' | 'ma120' | 'ema20' | 'ema60' | 'ema120' | 'smma') =>
+  const buildLine = (field: 'smma') =>
     data
       .filter(d => d[field] !== null)
       .map(d => ({
@@ -103,12 +103,6 @@ export const StockDetail: React.FC = () => {
             ) : (
               <StockChart
                 data={chartData}
-                ma20={buildLine('ma20')}
-                ma60={buildLine('ma60')}
-                ma120={buildLine('ma120')}
-                ema20={buildLine('ema20')}
-                ema60={buildLine('ema60')}
-                ema120={buildLine('ema120')}
                 smma={buildLine('smma')}
                 bandUpper={band.upper}
                 bandLower={band.lower}
