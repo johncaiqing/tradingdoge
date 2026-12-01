@@ -56,14 +56,22 @@ export const StockDetail: React.FC = () => {
   const band = (() => {
     const upper: Array<{ time: any; value: number; topColor: string; bottomColor: string; lineColor: string }> = [];
     const lower: Array<{ time: any; value: number; topColor: string; bottomColor: string; lineColor: string }> = [];
+    const upper2: Array<{ time: any; value: number; topColor: string; bottomColor: string; lineColor: string }> = [];
+    const lower2: Array<{ time: any; value: number; topColor: string; bottomColor: string; lineColor: string }> = [];
     for (const d of data) {
-      if (d.longV === null || d.shortV === null) continue;
+      if (d.up1 === null || d.low1 === null) continue;
       const time = Math.floor(new Date(d.datetime).getTime() / 1000);
       const fill = bandFillColor(d.qb);
-      upper.push({ time, value: d.longV, topColor: fill, bottomColor: fill, lineColor: 'transparent' });
-      lower.push({ time, value: d.shortV, topColor: '#ffffff', bottomColor: '#ffffff', lineColor: 'transparent' });
+      upper.push({ time, value: d.up1, topColor: fill, bottomColor: fill, lineColor: 'transparent' });
+      lower.push({ time, value: d.low1, topColor: '#ffffff', bottomColor: '#ffffff', lineColor: 'transparent' });
     }
-    return { upper, lower };
+    for (const d of data) {
+      if (d.up2 === null || d.low2 === null) continue;
+      const time = Math.floor(new Date(d.datetime).getTime() / 1000);
+      upper2.push({ time, value: d.up2, topColor: 'rgba(33, 150, 243, 0.15)', bottomColor: 'rgba(33, 150, 243, 0.15)', lineColor: 'transparent' });
+      lower2.push({ time, value: d.low2, topColor: '#ffffff', bottomColor: '#ffffff', lineColor: 'transparent' });
+    }
+    return { upper, lower, upper2, lower2 };
   })();
 
   return (
@@ -104,6 +112,8 @@ export const StockDetail: React.FC = () => {
                 smma={buildLine('smma')}
                 bandUpper={band.upper}
                 bandLower={band.lower}
+                bandUpper2={band.upper2}
+                bandLower2={band.lower2}
               />
             )}
             <div className="chart-watermark">Tradingdoge.com</div>

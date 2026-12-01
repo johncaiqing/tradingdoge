@@ -292,6 +292,10 @@ export interface CandleWithMA {
   longV: number | null;
   shortV: number | null;
   qb: number;
+  up1: number | null;
+  low1: number | null;
+  up2: number | null;
+  low2: number | null;
 }
 
 export async function getCandlesWithMA(symbol: string, interval: string, limit?: number): Promise<CandleWithMA[]> {
@@ -304,6 +308,10 @@ export async function getCandlesWithMA(symbol: string, interval: string, limit?:
   const ema60 = calculateEMA(data, 60);
   const ema120 = calculateEMA(data, 120);
   const xyz = computeXYZ(data);
+  const up1 = emaSeries(data.map(d => d.high), 25);
+  const low1 = emaSeries(data.map(d => d.low), 25);
+  const up2 = emaSeries(data.map(d => d.high), 90);
+  const low2 = emaSeries(data.map(d => d.low), 90);
 
   return data.map((d, i) => ({
     datetime: normalizeDatetime(d.datetime, isCrypto),
@@ -321,7 +329,11 @@ export async function getCandlesWithMA(symbol: string, interval: string, limit?:
     smma: xyz.smma[i],
     longV: xyz.longV[i],
     shortV: xyz.shortV[i],
-    qb: xyz.qb[i]
+    qb: xyz.qb[i],
+    up1: up1[i],
+    low1: low1[i],
+    up2: up2[i],
+    low2: low2[i]
   }));
 }
 

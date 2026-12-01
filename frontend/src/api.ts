@@ -15,6 +15,10 @@ export interface OHLCV {
   longV: number | null;
   shortV: number | null;
   qb: number;
+  up1: number | null;
+  low1: number | null;
+  up2: number | null;
+  low2: number | null;
 }
 
 export interface Stock {
