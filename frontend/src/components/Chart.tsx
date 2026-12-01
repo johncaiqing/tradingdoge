@@ -81,7 +81,9 @@ export const StockChart: React.FC<ChartProps> = ({ data, ma20, ma60, ma120, ema2
         timeScale: {
           borderColor: '#e5e5e5',
           timeVisible: true,
-          secondsVisible: false
+          secondsVisible: false,
+          barSpacing: 10,
+          rightOffset: 5
         },
         rightPriceScale: {
           borderColor: '#e5e5e5'
@@ -139,7 +141,7 @@ export const StockChart: React.FC<ChartProps> = ({ data, ma20, ma60, ma120, ema2
         for (const { key } of LINE_CONFIGS) {
           lineRefs.current[key]?.setData(lineData[key]);
         }
-        chart.timeScale().fitContent();
+        chart.timeScale().scrollToRealTime();
       }
 
       const handleResize = () => {
@@ -168,7 +170,7 @@ export const StockChart: React.FC<ChartProps> = ({ data, ma20, ma60, ma120, ema2
       for (const { key } of LINE_CONFIGS) {
         lineRefs.current[key]?.setData(lineData[key]);
       }
-      chartRef.current?.timeScale().fitContent();
+      chartRef.current?.timeScale().scrollToRealTime();
     }
   }, [data, ma20, ma60, ma120, ema20, ema60, ema120, smma, bandUpper, bandLower]);
 
