@@ -5,8 +5,6 @@ import StockChart from '../components/Chart';
 import './StockDetail.css';
 
 const INTERVAL_LABELS: Record<Interval, string> = {
-  '1h': '1H',
-  '2h': '2H',
   '4h': '4H',
   '1day': '日',
   '1week': '周'

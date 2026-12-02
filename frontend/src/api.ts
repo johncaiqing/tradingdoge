@@ -36,7 +36,7 @@ export interface Signal {
   price: number;
 }
 
-export const INTERVALS = ['1h', '2h', '4h', '1day', '1week'] as const;
+export const INTERVALS = ['4h', '1day', '1week'] as const;
 export type Interval = typeof INTERVALS[number];
 
 // Use environment variable for API base, default to /api for local development
