@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { fetchStockData, fetchSignalStatus, OHLCV, Interval, INTERVALS, SignalStatus } from '../api';
+import { fetchStockData, OHLCV, Interval, INTERVALS } from '../api';
 import StockChart from '../components/Chart';
 import './StockDetail.css';
 
@@ -14,19 +14,14 @@ export const StockDetail: React.FC = () => {
   const { symbol } = useParams<{ symbol: string }>();
   const [interval, setInterval] = useState<Interval>('4h');
   const [data, setData] = useState<OHLCV[]>([]);
-  const [signalStatus, setSignalStatus] = useState<SignalStatus | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (!symbol) return;
 
     setLoading(true);
-    Promise.all([
-      fetchStockData(symbol, interval),
-      fetchSignalStatus(symbol)
-    ]).then(([stockData, status]) => {
+    fetchStockData(symbol, interval).then(stockData => {
       setData(stockData.data);
-      setSignalStatus(status);
       setLoading(false);
     });
   }, [symbol, interval]);
@@ -100,47 +95,6 @@ export const StockDetail: React.FC = () => {
             )}
             <div className="chart-watermark">Tradingdoge.com</div>
           </div>
-        </div>
-
-        <div className="detail-sidebar">
-          {signalStatus && (
-            <div className={`signal-badge ${signalStatus.status === 'BUY' ? 'signal-badge-buy' : 'signal-badge-sell'}`}>
-              <div className="signal-badge-label">
-                {signalStatus.status === 'BUY' ? '买点' : '卖出'}
-              </div>
-              {signalStatus.status === 'BUY' && signalStatus.buyPoint != null ? (
-                <>
-                  <div className="signal-badge-buy-point">
-                    ${signalStatus.buyPoint.toFixed(2)}
-                  </div>
-                  <div className="signal-badge-support">
-                    {signalStatus.supportType}
-                  </div>
-                  {signalStatus.supportLevels && (
-                    <div className="signal-badge-levels">
-                      {signalStatus.supportLevels.map(l => (
-                        <div key={l.label} className="signal-level-row">
-                          <span className="signal-level-label">{l.label}</span>
-                          <span className="signal-level-price">${l.price.toFixed(2)}</span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </>
-              ) : (
-                <div className="signal-badge-price">
-                  当前 ${signalStatus.price.toFixed(2)}
-                </div>
-              )}
-              <div className="signal-badge-details">
-                {INTERVALS.map(tf => (
-                  <span key={tf} className={`signal-dot ${signalStatus.signals[tf]?.signal_type === 'B' ? 'dot-b' : 'dot-s'}`}>
-                    {INTERVAL_LABELS[tf]} {signalStatus.signals[tf]?.signal_type || '-'}
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
         </div>
       </div>
     </div>
