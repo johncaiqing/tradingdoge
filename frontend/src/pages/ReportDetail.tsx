@@ -47,7 +47,7 @@ export default function ReportDetail() {
       <div className="report-meta">{new Date(report.created_at).toLocaleString()}</div>
 
       {STRATEGIES.map(s => {
-        const stratItems = report.items.filter(i => i.strategy === s.id);
+        const stratItems = report.items.filter(i => i.strategy === s.id && i.rating !== 'WATCH');
         if (stratItems.length === 0) return null;
         return (
           <section key={s.id} className="strategy-section">
