@@ -275,7 +275,10 @@ router.get('/trend-transitions', async (_req: Request, res: Response) => {
   for (const symbol of SYMBOLS) {
     for (const interval of intervals) {
       const candles = await getCandlesWithMA(symbol, interval, 400);
-      transitions.push(...detectTrendTransitions(symbol, interval, candles));
+      const detected = detectTrendTransitions(symbol, interval, candles);
+      if (detected.length > 0) {
+        transitions.push(detected[detected.length - 1]);
+      }
     }
   }
   res.json({ transitions });

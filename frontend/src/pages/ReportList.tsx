@@ -37,7 +37,7 @@ export default function ReportList() {
         <div className="empty">No reports yet</div>
       ) : (
         <div className="report-grid">
-          {reports.map(r => (
+          {reports.slice(0, 1).map(r => (
             <Link key={r.id} to={`/reports/${r.id}`} className="report-card">
               <div className="report-id">Report #{r.id}</div>
               <div className="report-date">{formatDate(r.created_at)}</div>
