@@ -44,20 +44,21 @@ export const StockDetail: React.FC = () => {
       }));
 
   const band1Color = (qb: number) =>
-    qb === 1 ? 'rgba(5, 150, 105, 0.22)' : qb === -1 ? 'rgba(220, 38, 38, 0.22)' : 'rgba(0, 0, 0, 0.06)';
+    qb === 1 ? '#C9E7CA' : qb === -1 ? '#FAB6B6' : 'rgba(0, 0, 0, 0.06)';
 
-  const buildBand = (topField: 'up1' | 'up2', bottomField: 'low1' | 'low2', colorFn: (d: OHLCV) => string) =>
+  const buildBand = (topField: 'up1' | 'up2', bottomField: 'low1' | 'low2', colorFn: (d: OHLCV) => string, lineColor: string) =>
     data
       .filter(d => d[topField] !== null && d[bottomField] !== null)
       .map(d => ({
         time: Math.floor(new Date(d.datetime).getTime() / 1000) as any,
         top: d[topField]!,
         bottom: d[bottomField]!,
-        color: colorFn(d)
+        color: colorFn(d),
+        lineColor
       }));
 
-  const band1 = buildBand('up1', 'low1', d => band1Color(d.qb));
-  const band2 = buildBand('up2', 'low2', () => 'rgba(33, 150, 243, 0.15)');
+  const band1 = buildBand('up1', 'low1', d => band1Color(d.qb), '#FFC107');
+  const band2 = buildBand('up2', 'low2', () => '#DFE8FF', '#2962FF');
 
   return (
     <div className="stock-detail">

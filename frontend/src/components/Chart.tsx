@@ -12,6 +12,7 @@ export interface BandPoint {
   top: number;
   bottom: number;
   color: string;
+  lineColor: string;
 }
 
 interface ChartProps {
@@ -80,6 +81,32 @@ function createBandPrimitive() {
     }
   };
 
+  const drawChannelLines = (ctx: CanvasRenderingContext2D, pts: BandPoint[]) => {
+    if (!chart || !series || pts.length < 2) return;
+    const ts = chart.timeScale();
+    ctx.strokeStyle = pts[0].lineColor;
+    ctx.lineWidth = 1;
+    for (const edge of ['top', 'bottom'] as const) {
+      ctx.beginPath();
+      let started = false;
+      for (const p of pts) {
+        const x = ts.timeToCoordinate(p.time);
+        const y = series.priceToCoordinate(edge === 'top' ? p.top : p.bottom);
+        if (x == null || y == null) {
+          started = false;
+          continue;
+        }
+        if (!started) {
+          ctx.moveTo(x, y);
+          started = true;
+        } else {
+          ctx.lineTo(x, y);
+        }
+      }
+      ctx.stroke();
+    }
+  };
+
   return {
     setData(band1: BandPoint[], band2: BandPoint[]) {
       b1 = band1;
@@ -98,6 +125,8 @@ function createBandPrimitive() {
               target.useMediaCoordinateSpace((scope: any) => {
                 drawBand(scope.context, b2, scope.mediaSize.width);
                 drawBand(scope.context, b1, scope.mediaSize.width);
+                drawChannelLines(scope.context, b2);
+                drawChannelLines(scope.context, b1);
               });
             }
           };
