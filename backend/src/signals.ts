@@ -165,7 +165,7 @@ interface XYZSeries {
 }
 
 // 计算 XYZ 趋势带的 SMMA 趋势线、上下轨与 QB 状态
-function computeXYZ(data: OHLCV[]): XYZSeries {
+export function computeXYZ(data: OHLCV[]): XYZSeries {
   const closes = data.map(d => d.close);
 
   const dema = demaSeries(closes, DEMA_LEN);

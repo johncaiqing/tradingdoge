@@ -175,6 +175,7 @@ export type Rating = 'LONG' | 'SHORT' | 'WATCH';
 export interface ReportItem {
   symbol: string;
   interval: string;
+  strategy: 'MA' | 'TREND_BAND';
   price: number;
   changePct: number;
   rating: Rating;

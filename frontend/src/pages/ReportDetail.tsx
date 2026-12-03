@@ -3,7 +3,12 @@ import { useParams, Link } from 'react-router-dom';
 import { fetchReport, Report, ReportItem, Rating } from '../api';
 import './ReportDetail.css';
 
-const RATING_ORDER: Rating[] = ['LONG', 'SHORT', 'WATCH'];
+const RATING_ORDER: Rating[] = ['LONG', 'SHORT'];
+
+const STRATEGIES: { id: ReportItem['strategy']; label: string }[] = [
+  { id: 'MA', label: 'Strategy 1 · MA' },
+  { id: 'TREND_BAND', label: 'Strategy 2 · Trend Band' }
+];
 
 const fmt = (v: number | null) => (v == null ? '—' : v.toFixed(2));
 
@@ -35,26 +40,35 @@ export default function ReportDetail() {
   if (loading) return <div className="loading">Loading...</div>;
   if (error || !report) return <div className="empty">{error || 'Report not found'}</div>;
 
-  const grouped = RATING_ORDER
-    .map(r => ({ rating: r, items: report.items.filter(i => i.rating === r) }))
-    .filter(g => g.items.length > 0);
-
   return (
     <div className="report-detail-page">
       <Link to="/reports" className="back-link">← Back</Link>
       <h1 className="page-title">Report #{report.id}</h1>
       <div className="report-meta">{new Date(report.created_at).toLocaleString()}</div>
 
-      {grouped.map(g => (
-        <section key={g.rating} className="rating-section">
-          <h2 className={`rating-heading rating-${g.rating.toLowerCase()}`}>
-            {g.rating} <span className="rating-count">{g.items.length}</span>
-          </h2>
-          <div className="item-grid">
-            {g.items.map(item => <ItemCard key={`${item.symbol}-${item.interval}`} item={item} />)}
-          </div>
-        </section>
-      ))}
+      {STRATEGIES.map(s => {
+        const stratItems = report.items.filter(i => i.strategy === s.id);
+        if (stratItems.length === 0) return null;
+        return (
+          <section key={s.id} className="strategy-section">
+            <h2 className="strategy-heading">{s.label}</h2>
+            {RATING_ORDER.map(r => {
+              const items = stratItems.filter(i => i.rating === r);
+              if (items.length === 0) return null;
+              return (
+                <section key={r} className="rating-section">
+                  <h3 className={`rating-heading rating-${r.toLowerCase()}`}>
+                    {r} <span className="rating-count">{items.length}</span>
+                  </h3>
+                  <div className="item-grid">
+                    {items.map(item => <ItemCard key={`${item.symbol}-${item.interval}`} item={item} />)}
+                  </div>
+                </section>
+              );
+            })}
+          </section>
+        );
+      })}
     </div>
   );
 }

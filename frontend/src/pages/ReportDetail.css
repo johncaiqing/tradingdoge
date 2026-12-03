@@ -30,6 +30,25 @@
   margin: -16px 0 32px;
 }
 
+.strategy-section {
+  margin-bottom: 48px;
+  padding-bottom: 32px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.strategy-section:last-child {
+  border-bottom: none;
+}
+
+.strategy-heading {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  margin-bottom: 24px;
+  color: var(--text-primary);
+}
+
 .rating-section {
   margin-bottom: 36px;
 }

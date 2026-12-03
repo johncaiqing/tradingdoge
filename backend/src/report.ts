@@ -1,12 +1,14 @@
-import { SYMBOLS, INTERVALS, OHLCV } from './types';
+import { SYMBOLS, OHLCV } from './types';
 import { getStockData } from './database';
-import { calculateSMA, calculateEMA } from './signals';
+import { calculateSMA, calculateEMA, computeXYZ } from './signals';
 
 export type Rating = 'LONG' | 'SHORT' | 'WATCH';
+export type Strategy = 'MA' | 'TREND_BAND';
 
 export interface ReportItem {
   symbol: string;
   interval: string;
+  strategy: Strategy;
   price: number;
   changePct: number;
   rating: Rating;
@@ -43,6 +45,9 @@ const INTERVAL_LABELS: Record<string, string> = {
   '1day': '日线',
   '1week': '周线'
 };
+
+// 报告只覆盖这三个周期（全局 INTERVALS 仍驱动数据采集）
+const REPORT_INTERVALS = ['4h', '1day', '1week'];
 
 function findSwingPoints(data: OHLCV[], lookback = 2): { lows: number[]; highs: number[] } {
   const lows: number[] = [];
@@ -137,7 +142,7 @@ function analyzeSymbol(symbol: string, interval: string, data: OHLCV[]): ReportI
   const dense = (upperBand - lowerBand) / close <= 0.02;
   const label = INTERVAL_LABELS[interval] || interval;
 
-  const base = { symbol, interval, price: round2(close), changePct, dense, ma20, ma60, ma120, ema20, ema60, ema120 };
+  const base = { symbol, interval, strategy: 'MA' as Strategy, price: round2(close), changePct, dense, ma20, ma60, ma120, ema20, ema60, ema120 };
 
   let rating: Rating;
   if (dense && close > upperBand) rating = 'LONG';
@@ -181,18 +186,127 @@ function analyzeSymbol(symbol: string, interval: string, data: OHLCV[]): ReportI
   };
 }
 
+// 趋势带突破策略的定价：入场价用 swing high/low（而非 MA 带），止损/目标逻辑与 priceSide 一致
+function priceSideBreakout(data: OHLCV[], side: 'long' | 'short', highs: number[], lows: number[]) {
+  const prevCandle = data[data.length - 2];
+
+  if (side === 'long') {
+    const entry = roundUp05(highs[highs.length - 1]);
+    const swingLow = lows.length ? lows[lows.length - 1] : prevCandle.low;
+    let stop = swingLow;
+    const stopPct = (entry - stop) / entry;
+    if (stopPct < 0.03) stop = entry * 0.97;
+    else if (stopPct > 0.05) stop = entry * 0.95;
+    stop = round2(stop);
+
+    const r = entry - stop;
+    const resAbove = highs.filter(h => h > entry).sort((a, b) => a - b);
+    let t1 = resAbove[0];
+    if (t1 == null || t1 <= entry) t1 = entry + 2 * r;
+    let t2 = resAbove[1];
+    if (t2 == null || t2 <= t1) t2 = t1 + (t1 - entry);
+    t1 = round2(t1);
+    t2 = round2(t2);
+
+    const rr = (t1 - entry) / r;
+    return { entry, stop, t1, t2, rr: round2(rr) };
+  } else {
+    const entry = roundDown05(lows[lows.length - 1]);
+    const swingHigh = highs.length ? highs[highs.length - 1] : prevCandle.high;
+    let stop = swingHigh;
+    const stopPct = (stop - entry) / entry;
+    if (stopPct < 0.03) stop = entry * 1.03;
+    else if (stopPct > 0.05) stop = entry * 1.05;
+    stop = round2(stop);
+
+    const r = stop - entry;
+    const supBelow = lows.filter(l => l < entry).sort((a, b) => b - a);
+    let t1 = supBelow[0];
+    if (t1 == null || t1 >= entry) t1 = entry - 2 * r;
+    let t2 = supBelow[1];
+    if (t2 == null || t2 >= t1) t2 = t1 - (entry - t1);
+    t1 = round2(t1);
+    t2 = round2(t2);
+
+    const rr = (entry - t1) / r;
+    return { entry, stop, t1, t2, rr: round2(rr) };
+  }
+}
+
+// 策略二：趋势带方向（qb）+ 价格行为突破
+function analyzeTrendBand(symbol: string, interval: string, data: OHLCV[]): ReportItem | null {
+  if (data.length < 130) return null;
+
+  const last = data.length - 1;
+  const close = data[last].close;
+  const prevClose = data[last - 1].close;
+  const changePct = round2(((close - prevClose) / prevClose) * 100);
+  const state = computeXYZ(data).qb[last];
+  const { highs, lows } = findSwingPoints(data, 5);
+  const label = INTERVAL_LABELS[interval] || interval;
+
+  const base = {
+    symbol,
+    interval,
+    strategy: 'TREND_BAND' as Strategy,
+    price: round2(close),
+    changePct,
+    dense: false,
+    ma20: 0,
+    ma60: 0,
+    ma120: 0,
+    ema20: 0,
+    ema60: 0,
+    ema120: 0
+  };
+
+  if (state === 1 && highs.length > 0 && close > highs[highs.length - 1]) {
+    const p = priceSideBreakout(data, 'long', highs, lows);
+    return {
+      ...base,
+      rating: 'LONG',
+      entry: p.entry,
+      stop: p.stop,
+      t1: p.t1,
+      t2: p.t2,
+      riskReward: p.rr,
+      trigger: `${label} 趋势带多头，突破 ${round2(highs[highs.length - 1])}`,
+      noTrade: `跌破 ${p.stop.toFixed(2)} 取消`
+    };
+  }
+
+  if (state === -1 && lows.length > 0 && close < lows[lows.length - 1]) {
+    const p = priceSideBreakout(data, 'short', highs, lows);
+    return {
+      ...base,
+      rating: 'SHORT',
+      entry: p.entry,
+      stop: p.stop,
+      t1: p.t1,
+      t2: p.t2,
+      riskReward: p.rr,
+      trigger: `${label} 趋势带空头，跌破 ${round2(lows[lows.length - 1])}`,
+      noTrade: `收复 ${p.stop.toFixed(2)} 取消`
+    };
+  }
+
+  return null;
+}
+
 export async function generateReport(): Promise<Report> {
   const items: ReportItem[] = [];
 
   for (const symbol of SYMBOLS) {
-    for (const interval of INTERVALS) {
+    for (const interval of REPORT_INTERVALS) {
       const data = await getStockData(symbol as string, interval, 400);
       if (data.length < 130) {
         console.log(`[report] skip ${symbol}/${interval}: only ${data.length} records`);
         continue;
       }
-      const item = analyzeSymbol(symbol as string, interval, data);
-      if (item) items.push(item);
+      const ma = analyzeSymbol(symbol as string, interval, data);
+      if (ma) items.push(ma);
+      const tb = analyzeTrendBand(symbol as string, interval, data);
+      if (tb) items.push(tb);
     }
   }
 
