@@ -1,7 +1,7 @@
 import express, { Request, Response, NextFunction } from 'express';
 import { SYMBOLS, SYMBOL_NAMES, CRYPTO_SYMBOLS, INTERVALS, Interval } from './types';
 import { getStockData, getSignals, initDatabase, clearAllSignals, registerAgent, getAgentByApiKey, getAgentById, getAgentList, updateAgentNotifyConfig, insertComment, getCommentsBySymbol, getCommentsByAgent, toggleCommentLike, getCommentLikeCount, getCommentLikeStatus, getLatestSignals, getLatestDatetime, getReports, getReportById, insertReport } from './database';
-import { getCandlesWithMA, CandleWithMA } from './signals';
+import { getCandlesWithMA, CandleWithMA, detectTrendTransitions, TrendTransition } from './signals';
 import { manualFetch, validateAndFetchIncomplete } from './scheduler';
 import { generateReport } from './report';
 import { notifyNewComment } from './notifier';
@@ -266,6 +266,19 @@ router.post('/reports/generate', async (_req: Request, res: Response) => {
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
+});
+
+// Get trend band transition log (green↔red flips per 4h/1day/1week)
+router.get('/trend-transitions', async (_req: Request, res: Response) => {
+  const intervals = ['4h', '1day', '1week'];
+  const transitions: TrendTransition[] = [];
+  for (const symbol of SYMBOLS) {
+    for (const interval of intervals) {
+      const candles = await getCandlesWithMA(symbol, interval, 400);
+      transitions.push(...detectTrendTransitions(symbol, interval, candles));
+    }
+  }
+  res.json({ transitions });
 });
 
 // ============ Agent API ============

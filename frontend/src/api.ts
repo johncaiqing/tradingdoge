@@ -216,3 +216,18 @@ export async function fetchReport(id: number): Promise<{ report: Report }> {
   const res = await fetch(`${API_BASE}/reports/${id}`);
   return res.json();
 }
+
+// ============ Trend Transition Types ============
+
+export interface TrendTransition {
+  symbol: string;
+  interval: string;
+  direction: 'GREEN_TO_RED' | 'RED_TO_GREEN';
+  datetime: string;
+  price: number;
+}
+
+export async function fetchTrendTransitions(): Promise<{ transitions: TrendTransition[] }> {
+  const res = await fetch(`${API_BASE}/trend-transitions`);
+  return res.json();
+}

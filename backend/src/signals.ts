@@ -218,6 +218,29 @@ export function detectXYZSignals(
   return signals;
 }
 
+export interface TrendTransition {
+  symbol: string;
+  interval: string;
+  direction: 'GREEN_TO_RED' | 'RED_TO_GREEN';
+  datetime: string;
+  price: number;
+}
+
+// 检测趋势带 qb 状态翻转：绿(1)→红(-1)、红(-1)→绿(1)
+export function detectTrendTransitions(symbol: string, interval: string, candles: CandleWithMA[]): TrendTransition[] {
+  const out: TrendTransition[] = [];
+  let prev = 0;
+  for (const c of candles) {
+    if (prev === 1 && c.qb === -1) {
+      out.push({ symbol, interval, direction: 'GREEN_TO_RED', datetime: c.datetime, price: c.close });
+    } else if (prev === -1 && c.qb === 1) {
+      out.push({ symbol, interval, direction: 'RED_TO_GREEN', datetime: c.datetime, price: c.close });
+    }
+    prev = c.qb;
+  }
+  return out;
+}
+
 // 处理股票数据并生成信号
 export async function processStockData(symbol: string, interval: string): Promise<void> {
   const data = await getStockData(symbol, interval, 400);

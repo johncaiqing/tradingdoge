@@ -10,6 +10,12 @@ const STRATEGIES: { id: ReportItem['strategy']; label: string }[] = [
   { id: 'TREND_BAND', label: 'Strategy 2 · Trend Band' }
 ];
 
+const INTERVALS: { id: string; label: string }[] = [
+  { id: '4h', label: '4H' },
+  { id: '1day', label: '1D' },
+  { id: '1week', label: '1W' }
+];
+
 const fmt = (v: number | null) => (v == null ? '—' : v.toFixed(2));
 
 export default function ReportDetail() {
@@ -46,23 +52,32 @@ export default function ReportDetail() {
       <h1 className="page-title">Report #{report.id}</h1>
       <div className="report-meta">{new Date(report.created_at).toLocaleString()}</div>
 
-      {STRATEGIES.map(s => {
-        const stratItems = report.items.filter(i => i.strategy === s.id && i.rating !== 'WATCH');
-        if (stratItems.length === 0) return null;
+      {INTERVALS.map(iv => {
+        const ivItems = report.items.filter(i => i.interval === iv.id);
+        if (ivItems.length === 0) return null;
         return (
-          <section key={s.id} className="strategy-section">
-            <h2 className="strategy-heading">{s.label}</h2>
-            {RATING_ORDER.map(r => {
-              const items = stratItems.filter(i => i.rating === r);
-              if (items.length === 0) return null;
+          <section key={iv.id} className="interval-section">
+            <h2 className="interval-heading">{iv.label}</h2>
+            {STRATEGIES.map(s => {
+              const stratItems = ivItems.filter(i => i.strategy === s.id && i.rating !== 'WATCH');
+              if (stratItems.length === 0) return null;
               return (
-                <section key={r} className="rating-section">
-                  <h3 className={`rating-heading rating-${r.toLowerCase()}`}>
-                    {r} <span className="rating-count">{items.length}</span>
-                  </h3>
-                  <div className="item-grid">
-                    {items.map(item => <ItemCard key={`${item.symbol}-${item.interval}`} item={item} />)}
-                  </div>
+                <section key={s.id} className="strategy-section">
+                  <h3 className="strategy-heading">{s.label}</h3>
+                  {RATING_ORDER.map(r => {
+                    const items = stratItems.filter(i => i.rating === r);
+                    if (items.length === 0) return null;
+                    return (
+                      <section key={r} className="rating-section">
+                        <h4 className={`rating-heading rating-${r.toLowerCase()}`}>
+                          {r} <span className="rating-count">{items.length}</span>
+                        </h4>
+                        <div className="item-grid">
+                          {items.map(item => <ItemCard key={`${item.symbol}-${item.interval}`} item={item} />)}
+                        </div>
+                      </section>
+                    );
+                  })}
                 </section>
               );
             })}

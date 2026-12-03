@@ -30,6 +30,25 @@
   margin: -16px 0 32px;
 }
 
+.interval-section {
+  margin-bottom: 56px;
+  padding-bottom: 40px;
+  border-bottom: 2px solid var(--border-light);
+}
+
+.interval-section:last-child {
+  border-bottom: none;
+}
+
+.interval-heading {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  margin-bottom: 28px;
+  color: var(--text-primary);
+}
+
 .strategy-section {
   margin-bottom: 48px;
   padding-bottom: 32px;
@@ -42,8 +61,8 @@
 
 .strategy-heading {
   font-family: var(--font-display);
-  font-size: 1.75rem;
-  font-weight: 700;
+  font-size: 1.5rem;
+  font-weight: 600;
   letter-spacing: 0.06em;
   margin-bottom: 24px;
   color: var(--text-primary);
