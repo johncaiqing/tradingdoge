@@ -30,7 +30,7 @@ export interface Stock {
 export const INTERVALS = ['1h', '2h', '4h', '1day', '1week'] as const;
 export type Interval = typeof INTERVALS[number];
 
-export const SYMBOLS = ['NVDA', 'TSLA', 'SPCX', 'MSTR', 'BTC', 'GLD', 'SPY'] as const;
+export const SYMBOLS = ['NVDA', 'TSLA', 'SPCX', 'MSTR', 'BTC', 'GLD', 'SPY', 'QQQ'] as const;
 export type Symbol = typeof SYMBOLS[number];
 
 export const CRYPTO_SYMBOLS: ReadonlySet<string> = new Set(['BTC']);
@@ -42,7 +42,8 @@ export const SYMBOL_NAMES: Record<string, string> = {
   'MSTR': 'MicroStrategy',
   'BTC': 'Bitcoin',
   'GLD': 'SPDR Gold ETF',
-  'SPY': 'S&P 500 ETF'
+  'SPY': 'S&P 500 ETF',
+  'QQQ': 'Nasdaq 100 ETF'
 };
 
 // ============ Agent & Comment Types ============
