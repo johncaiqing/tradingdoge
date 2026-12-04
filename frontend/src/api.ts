@@ -212,6 +212,11 @@ export async function fetchReports(): Promise<{ reports: ReportSummary[] }> {
   return res.json();
 }
 
+export async function refreshAll(): Promise<{ success: boolean; id: number }> {
+  const res = await fetch(`${API_BASE}/refresh`, { method: 'POST' });
+  return res.json();
+}
+
 export async function fetchReport(id: number): Promise<{ report: Report }> {
   const res = await fetch(`${API_BASE}/reports/${id}`);
   return res.json();

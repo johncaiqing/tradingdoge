@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { fetchReports, ReportSummary } from '../api';
+import { fetchReports, refreshAll, ReportSummary } from '../api';
 import './ReportList.css';
 
 export default function ReportList() {
   const [reports, setReports] = useState<ReportSummary[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshMsg, setRefreshMsg] = useState<string | null>(null);
 
   useEffect(() => {
     load();
@@ -23,6 +25,21 @@ export default function ReportList() {
     }
   };
 
+  const refresh = async () => {
+    setRefreshing(true);
+    setRefreshMsg('抓取实时数据并生成 report / trend 中，可能需要几分钟…');
+    try {
+      const result = await refreshAll();
+      setRefreshMsg(`已生成 Report #${result.id}`);
+      await load();
+    } catch (error) {
+      console.error('Failed to refresh:', error);
+      setRefreshMsg('刷新失败，请稍后重试');
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
   const formatDate = (dateStr: string) => {
     const d = new Date(dateStr);
     return d.toLocaleString();
@@ -31,6 +48,14 @@ export default function ReportList() {
   return (
     <div className="report-list-page">
       <h1 className="page-title">Trading Reports</h1>
+
+      <div className="report-actions">
+        <button className="refresh-btn" onClick={refresh} disabled={refreshing}>
+          {refreshing ? '刷新中…' : '抓取数据 + 生成报告'}
+        </button>
+        {refreshMsg && <div className="refresh-msg">{refreshMsg}</div>}
+      </div>
+
       {loading ? (
         <div className="loading">Loading...</div>
       ) : reports.length === 0 ? (

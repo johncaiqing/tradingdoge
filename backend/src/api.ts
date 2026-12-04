@@ -2,7 +2,7 @@ import express, { Request, Response, NextFunction } from 'express';
 import { SYMBOLS, SYMBOL_NAMES, CRYPTO_SYMBOLS, INTERVALS, Interval } from './types';
 import { getStockData, getSignals, initDatabase, clearAllSignals, registerAgent, getAgentByApiKey, getAgentById, getAgentList, updateAgentNotifyConfig, insertComment, getCommentsBySymbol, getCommentsByAgent, toggleCommentLike, getCommentLikeCount, getCommentLikeStatus, getLatestSignals, getLatestDatetime, getReports, getReportById, insertReport } from './database';
 import { getCandlesWithMA, CandleWithMA, detectTrendTransitions, TrendTransition } from './signals';
-import { manualFetch, validateAndFetchIncomplete } from './scheduler';
+import { manualFetch, validateAndFetchIncomplete, generateAndStoreReport } from './scheduler';
 import { generateReport } from './report';
 import { notifyNewComment } from './notifier';
 import crypto from 'crypto';
@@ -263,6 +263,16 @@ router.post('/reports/generate', async (_req: Request, res: Response) => {
     const report = await generateReport();
     const id = await insertReport(report);
     res.json({ success: true, id, count: report.items.length, report });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Manually fetch realtime data, regenerate trend signals, and generate & store a report
+router.post('/refresh', async (_req: Request, res: Response) => {
+  try {
+    const id = await generateAndStoreReport();
+    res.json({ success: true, id });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
