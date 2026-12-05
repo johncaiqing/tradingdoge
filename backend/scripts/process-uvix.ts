@@ -1,5 +1,5 @@
 import dotenv from 'dotenv';
-import { processStockData } from '../src/signals.js';
+import { processStockData } from '../src/signals';
 
 dotenv.config();
 
