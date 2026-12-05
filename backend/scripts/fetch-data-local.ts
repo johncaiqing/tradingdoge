@@ -9,8 +9,8 @@ dotenv.config();
 // 采集全部周期（1h/2h/4h/日线/周线）
 const INTERVALS_TO_FETCH = [...INTERVALS];
 
-// Twelvedata 免费版每分钟 8 次请求，每支股票后等待
-const DELAY_BETWEEN_CALLS_MS = 60000;
+// Twelvedata 免费版每分钟 8 次请求，每个周期后等待
+const DELAY_BETWEEN_CALLS_MS = 8000;
 
 async function main() {
   console.log('Fetching stock data (incremental update)...');
@@ -41,7 +41,7 @@ async function main() {
 
       await processStockData(symbol as any, interval as string);
 
-      // 每支股票后等待 60s（Twelvedata 免费版每分钟 8 次请求限制）
+      // 每个周期后等待 8s（Twelvedata 免费版每分钟 8 次请求限制）
       console.log(`Waiting ${DELAY_BETWEEN_CALLS_MS / 1000}s before next...`);
       await new Promise(resolve => setTimeout(resolve, DELAY_BETWEEN_CALLS_MS));
     }
