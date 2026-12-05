@@ -30,10 +30,10 @@ export interface Stock {
 export const INTERVALS = ['1h', '2h', '4h', '1day', '1week'] as const;
 export type Interval = typeof INTERVALS[number];
 
-export const SYMBOLS = ['NVDA', 'TSLA', 'SPCX', 'MSTR', 'BTC', 'GLD', 'SPY', 'QQQ', 'AVGO', 'TSM', 'AMD', 'PLTR', 'SMCI', 'ARM', 'MSFT', 'META', 'AMZN', 'IBIT', 'HOOD', 'SMH', 'GOOG', 'CRCL'] as const;
+export const SYMBOLS = ['NVDA', 'TSLA', 'SPCX', 'MSTR', 'BTC', 'SOL', 'NEAR', 'ETH', 'HYPE', 'GLD', 'SPY', 'QQQ', 'AVGO', 'TSM', 'AMD', 'PLTR', 'SMCI', 'ARM', 'MSFT', 'META', 'AMZN', 'IBIT', 'HOOD', 'SMH', 'GOOG', 'CRCL'] as const;
 export type Symbol = typeof SYMBOLS[number];
 
-export const CRYPTO_SYMBOLS: ReadonlySet<string> = new Set(['BTC']);
+export const CRYPTO_SYMBOLS: ReadonlySet<string> = new Set(['BTC', 'SOL', 'NEAR', 'ETH', 'HYPE']);
 
 export const SYMBOL_NAMES: Record<string, string> = {
   'NVDA': 'NVIDIA',
@@ -41,6 +41,10 @@ export const SYMBOL_NAMES: Record<string, string> = {
   'SPCX': 'SpaceX',
   'MSTR': 'MicroStrategy',
   'BTC': 'Bitcoin',
+  'SOL': 'Solana',
+  'NEAR': 'NEAR Protocol',
+  'ETH': 'Ethereum',
+  'HYPE': 'Hyperliquid',
   'GLD': 'SPDR Gold ETF',
   'SPY': 'S&P 500 ETF',
   'QQQ': 'Nasdaq 100 ETF',
