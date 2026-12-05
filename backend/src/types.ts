@@ -30,7 +30,7 @@ export interface Stock {
 export const INTERVALS = ['1h', '2h', '4h', '1day', '1week'] as const;
 export type Interval = typeof INTERVALS[number];
 
-export const SYMBOLS = ['NVDA', 'TSLA', 'SPCX', 'MSTR', 'BTC', 'GLD', 'SPY', 'QQQ'] as const;
+export const SYMBOLS = ['NVDA', 'TSLA', 'SPCX', 'MSTR', 'BTC', 'GLD', 'SPY', 'QQQ', 'AVGO', 'TSM', 'AMD', 'PLTR', 'SMCI', 'ARM', 'MSFT', 'META', 'AMZN', 'IBIT', 'HOOD', 'SMH', 'GOOG', 'CRCL'] as const;
 export type Symbol = typeof SYMBOLS[number];
 
 export const CRYPTO_SYMBOLS: ReadonlySet<string> = new Set(['BTC']);
@@ -43,7 +43,21 @@ export const SYMBOL_NAMES: Record<string, string> = {
   'BTC': 'Bitcoin',
   'GLD': 'SPDR Gold ETF',
   'SPY': 'S&P 500 ETF',
-  'QQQ': 'Nasdaq 100 ETF'
+  'QQQ': 'Nasdaq 100 ETF',
+  'AVGO': 'Broadcom',
+  'TSM': 'TSMC',
+  'AMD': 'AMD',
+  'PLTR': 'Palantir',
+  'SMCI': 'Super Micro',
+  'ARM': 'Arm Holdings',
+  'MSFT': 'Microsoft',
+  'META': 'Meta',
+  'AMZN': 'Amazon',
+  'IBIT': 'Bitcoin ETF',
+  'HOOD': 'Robinhood',
+  'SMH': 'Semiconductor ETF',
+  'GOOG': 'Alphabet',
+  'CRCL': 'Circle'
 };
 
 // ============ Agent & Comment Types ============
