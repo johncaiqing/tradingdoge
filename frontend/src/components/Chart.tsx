@@ -15,6 +15,12 @@ export interface BandPoint {
   lineColor: string;
 }
 
+export interface FibLevel {
+  price: number;
+  title: string;
+  color: string;
+}
+
 interface ChartProps {
   data: Array<{
     time: UTCTimestamp;
@@ -26,9 +32,26 @@ interface ChartProps {
   smma: LineData[];
   band1: BandPoint[];
   band2: BandPoint[];
+  fibLevels: FibLevel[];
 }
 
 const SMMA_COLOR = '#111827';
+
+// 在 K 线序列上绘制斐波那契水平价格线（全宽 + 右侧价格轴标签）
+function setFibLevels(series: any, levels: FibLevel[], fibLinesRef: { current: any[] }) {
+  if (!series) return;
+  fibLinesRef.current.forEach(line => series.removePriceLine(line));
+  fibLinesRef.current = levels.map(lv =>
+    series.createPriceLine({
+      price: lv.price,
+      color: lv.color,
+      lineWidth: 1,
+      lineStyle: 2, // dashed
+      axisLabelVisible: true,
+      title: lv.title
+    })
+  );
+}
 
 // 用 canvas primitive 绘制可重叠的填充色带：两条带各自独立填充，互不擦除。
 function createBandPrimitive() {
@@ -136,12 +159,13 @@ function createBandPrimitive() {
   };
 }
 
-export const StockChart: React.FC<ChartProps> = ({ data, smma, band1, band2 }) => {
+export const StockChart: React.FC<ChartProps> = ({ data, smma, band1, band2, fibLevels }) => {
   const containerRef = React.useRef<HTMLDivElement>(null);
   const chartRef = React.useRef<any>(null);
   const seriesRef = React.useRef<any>(null);
   const smmaRef = React.useRef<any>(null);
   const bandPrimitiveRef = React.useRef<any>(null);
+  const fibLinesRef = React.useRef<any[]>([]);
 
   React.useEffect(() => {
     if (!containerRef.current) return;
@@ -207,6 +231,7 @@ export const StockChart: React.FC<ChartProps> = ({ data, smma, band1, band2 }) =
         bandPrimitive.setData(band1, band2);
         candleSeries.setData(data);
         smmaLine.setData(smma);
+        setFibLevels(candleSeries, fibLevels, fibLinesRef);
         chart.timeScale().scrollToRealTime();
       }
 
@@ -233,9 +258,10 @@ export const StockChart: React.FC<ChartProps> = ({ data, smma, band1, band2 }) =
       bandPrimitiveRef.current?.setData(band1, band2);
       seriesRef.current.setData(data);
       smmaRef.current?.setData(smma);
+      setFibLevels(seriesRef.current, fibLevels, fibLinesRef);
       chartRef.current?.timeScale().scrollToRealTime();
     }
-  }, [data, smma, band1, band2]);
+  }, [data, smma, band1, band2, fibLevels]);
 
   return <div ref={containerRef} className="chart-wrapper" />;
 };
