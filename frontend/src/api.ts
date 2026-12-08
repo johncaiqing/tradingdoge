@@ -236,3 +236,20 @@ export async function fetchTrendTransitions(): Promise<{ transitions: TrendTrans
   const res = await fetch(`${API_BASE}/trend-transitions`);
   return res.json();
 }
+
+// ============ Quadrant Screener ============
+
+export interface QuadrantItem {
+  symbol: string;
+  name: string;
+  type: 'stock' | 'crypto';
+  price: number;
+  momentum: number;
+  trendPosition: number;
+  qb: number;
+}
+
+export async function fetchQuadrant(): Promise<{ items: QuadrantItem[] }> {
+  const res = await fetch(`${API_BASE}/quadrant`);
+  return res.json();
+}

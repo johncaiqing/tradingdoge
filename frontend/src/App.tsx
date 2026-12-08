@@ -6,6 +6,7 @@ import AgentList from './pages/AgentList';
 import ReportList from './pages/ReportList';
 import ReportDetail from './pages/ReportDetail';
 import TransitionsPage from './pages/TransitionsPage';
+import Quadrant from './pages/Quadrant';
 
 const App: React.FC = () => {
   return (
@@ -16,6 +17,7 @@ const App: React.FC = () => {
           <Link to="/crypto">Crypto</Link>
           <Link to="/reports">Reports</Link>
           <Link to="/transitions">Transitions</Link>
+          <Link to="/quadrant">Screener</Link>
           <Link to="/agents">Agents</Link>
         </nav>
         <Routes>
@@ -27,6 +29,7 @@ const App: React.FC = () => {
           <Route path="/reports" element={<ReportList />} />
           <Route path="/reports/:id" element={<ReportDetail />} />
           <Route path="/transitions" element={<TransitionsPage />} />
+          <Route path="/quadrant" element={<Quadrant />} />
         </Routes>
       </div>
     </BrowserRouter>

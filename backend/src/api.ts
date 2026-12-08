@@ -278,6 +278,41 @@ router.post('/refresh', async (_req: Request, res: Response) => {
   }
 });
 
+// 四格象限：动量(x 轴) × 趋势带位置(y 轴)
+router.get('/quadrant', async (_req: Request, res: Response) => {
+  const items: {
+    symbol: string;
+    name: string;
+    type: string;
+    price: number;
+    momentum: number;
+    trendPosition: number;
+    qb: number;
+  }[] = [];
+
+  for (const symbol of SYMBOLS) {
+    const candles = await getCandlesWithMA(symbol, '1day', 400);
+    if (candles.length < 21) continue;
+    const last = candles.length - 1;
+    const c = candles[last];
+    if (c.longV == null || c.shortV == null) continue;
+    const base = candles[last - 20];
+    const momentum = ((c.close - base.close) / base.close) * 100;
+    const trendPosition = (c.close - c.shortV) / (c.longV - c.shortV);
+    items.push({
+      symbol,
+      name: SYMBOL_NAMES[symbol] || symbol,
+      type: CRYPTO_SYMBOLS.has(symbol) ? 'crypto' : 'stock',
+      price: c.close,
+      momentum,
+      trendPosition,
+      qb: c.qb
+    });
+  }
+
+  res.json({ items });
+});
+
 // Get trend band transition log (green↔red flips per 4h/1day/1week)
 router.get('/trend-transitions', async (_req: Request, res: Response) => {
   const intervals = ['4h', '1day', '1week'];
